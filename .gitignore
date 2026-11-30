@@ -1,0 +1,9 @@
+# Fremde Herstellerdatei, nicht weitergeben
+MRD076A_ESP32-S3_TERMINAL_ADAPTER.stp
+# interne Planungsnotizen
+docs/
+makerworld/*.zip
+__pycache__/
+# eigene Fotos und lokale Einstellungen
+Bilder/
+.claude/

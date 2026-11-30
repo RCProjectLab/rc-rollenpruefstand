@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d12">
+<title>RC Prüfstand</title>
+<style>
+:root{
+  --bg:#0a0d12; --card:#121720; --card2:#171e29; --line:#232c3a;
+  --fg:#e8edf4; --mut:#8a96a8; --acc:#ff4d2e; --acc2:#ff8a3d;
+  --ok:#2fd67b; --warn:#ffb020; --idle:#6b778a;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--sans);-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(1200px 600px at 20% -10%,#1b1410 0%,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0f1a24 0%,transparent 55%),var(--bg);min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+header{display:flex;align-items:center;gap:12px;margin:4px 2px 14px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;box-shadow:0 6px 20px -6px var(--acc)}
+h1{font-size:17px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:800}
+h1 small{display:block;font-size:11px;letter-spacing:.08em;color:var(--mut);font-weight:500}
+.badge{margin-left:auto;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--idle)}
+.badge[data-s=scharf] .dot{background:var(--warn);animation:pulse 1s infinite}
+.badge[data-s=laeuft] .dot{background:var(--ok);animation:pulse .5s infinite}
+.badge[data-s=scharf]{color:var(--warn)} .badge[data-s=laeuft]{color:var(--ok)}
+@keyframes pulse{50%{opacity:.25}}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:920px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.span{grid-column:1/-1}}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h2{margin:0 0 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}
+/* Kombiinstrument */
+.cockpit{background:radial-gradient(120% 90% at 50% 0%,#1a222e 0%,#0c1016 70%);border-radius:28px;padding:18px 14px 14px;box-shadow:inset 0 1px 0 #ffffff0d,inset 0 -20px 40px #0008}
+.cluster{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,270px) minmax(0,1fr);gap:16px;align-items:center}
+.dial{position:relative;aspect-ratio:1;width:100%;max-width:400px;margin:0 auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.read{position:absolute;left:0;right:0;top:61%;text-align:center;line-height:1}
+.read .num{font:800 clamp(22px,5.4vw,46px)/1 var(--mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 0 18px #ffffff22}
+.read .u{font-size:clamp(9px,1.5vw,12px);letter-spacing:.2em;color:var(--mut);text-transform:uppercase;margin-top:4px}
+.read .mx{font:600 clamp(10px,1.5vw,13px) var(--mono);color:var(--acc2);margin-top:6px}
+@media(max-width:760px){.cluster{grid-template-columns:1fr 1fr;gap:10px}.lcd{grid-column:1/-1;order:3}.read{top:57%}.read .num{font-size:clamp(16px,4.6vw,46px)}.read .u{font-size:8px;letter-spacing:.1em}.read .mx{font-size:10px;margin-top:3px}}
+.needle,.maxm{transform-origin:120px 120px;transition:transform .25s cubic-bezier(.3,1.35,.5,1)}
+.act{transition:stroke-dashoffset .25s ease-out}
+.lcd{background:linear-gradient(180deg,#0b1118,#06090d);border:1px solid #1e2a38;border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 30px #000c,0 0 0 4px #0e131b}
+.lcd .lk{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);text-align:center}
+.odo{display:flex;justify-content:center;align-items:flex-end;gap:3px;margin:8px 0 2px}
+.odo span{width:1.15em;background:linear-gradient(#20262f,#0b0e13 50%,#20262f);border-radius:4px;font:700 clamp(22px,4vw,28px)/1.45 var(--mono);text-align:center;box-shadow:inset 0 2px 5px #000,0 1px 0 #ffffff12}
+.odo span.d{background:linear-gradient(#f2f5f9,#c9d0da);color:#0b0e13}
+.odo i{font:700 22px var(--mono);font-style:normal;color:var(--mut);margin:0 -1px}
+.odo em{font:600 13px var(--mono);font-style:normal;color:var(--mut);margin-left:6px;padding-bottom:6px}
+.lcd .row{display:flex;justify-content:space-between;align-items:baseline;font:500 13px var(--mono);padding:7px 0;border-top:1px solid #16202c;color:var(--mut)}
+.lcd .row:first-of-type{margin-top:10px}
+.lcd .row b{color:var(--fg);font-size:16px;font-variant-numeric:tabular-nums}
+.lcd .row b small{font-size:11px;color:var(--mut);font-weight:500;margin-left:3px}
+.lcd .row.kv b{color:var(--acc2)}
+/* Zeitmarken als Kontrollleuchten */
+.splits{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}
+@media(max-width:560px){.splits{grid-template-columns:repeat(3,1fr)}}
+.split{border-radius:12px;padding:8px 10px;background:#090c11;border:1px solid #1a222d;text-align:center;transition:background .25s,border-color .25s,box-shadow .25s}
+.split .k{font-size:11px;color:var(--mut);letter-spacing:.06em}
+.split .v{font:700 17px var(--mono);font-variant-numeric:tabular-nums;color:#3a4454}
+.split.on{border-color:#2fd67b66;background:#2fd67b12;box-shadow:0 0 18px -6px #2fd67b}
+.split.on .v{color:var(--ok);text-shadow:0 0 10px #2fd67b88}
+/* Form */
+form{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.f{display:flex;flex-direction:column;gap:4px;grid-column:span 3}
+.f.n{grid-column:span 2}
+@media(min-width:920px){form{grid-template-columns:repeat(12,1fr)}}
+label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600}
+input{height:46px;border-radius:12px;border:1px solid var(--line);background:#0b1017;color:var(--fg);padding:0 12px;font:500 16px var(--sans);width:100%;transition:border-color .15s,box-shadow .15s}
+input.num{font-family:var(--mono)}
+input:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px #ff8a3d33}
+.btns{grid-column:1/-1;display:flex;gap:10px;margin-top:4px}
+button{font:800 15px var(--sans);letter-spacing:.12em;text-transform:uppercase;border:0;border-radius:14px;min-height:54px;cursor:pointer;color:#fff;transition:transform .08s,filter .15s,opacity .15s}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#start{flex:1;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 10px 30px -10px var(--acc)}
+#start[data-s=scharf]{background:linear-gradient(135deg,#d48a00,var(--warn));box-shadow:0 10px 30px -10px var(--warn)}
+#start[data-s=laeuft]{background:linear-gradient(135deg,#169c55,var(--ok));box-shadow:0 10px 30px -10px var(--ok)}
+.ghost{background:transparent;border:1px solid #ff4d2e66;color:#ff8f7a;padding:0 18px;min-height:54px}
+.ghost:hover{background:#ff4d2e14}
+.hint{grid-column:1/-1;font-size:12px;color:var(--mut);margin:0}
+/* Chart */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{text-transform:none;letter-spacing:0;color:var(--fg);font-weight:500;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line);background:#0e131b;font-size:13px;cursor:pointer;user-select:none;transition:opacity .15s}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip .sw{width:14px;height:14px;border-radius:4px}
+.chip.off{opacity:.38}
+.chip:focus-within{outline:2px solid var(--acc2);outline-offset:2px}
+.chip b{font-family:var(--mono);font-weight:700}
+#chart svg{width:100%;height:auto;display:block}
+#chart text{font-family:var(--mono)}
+.empty{color:var(--mut);text-align:center;padding:30px 10px;border:1px dashed var(--line);border-radius:14px}
+/* Table */
+.tw{overflow-x:auto;margin-top:14px;border-radius:12px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700;background:#0e131b;position:sticky;top:0}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+td.best{color:var(--ok);font-weight:700}
+tr:last-child td{border-bottom:0}
+.demo{display:none;margin:0 2px 12px;font-size:12px;color:var(--warn)}
+.demo.on{display:block}
+@media(max-width:420px){.f,.f.n{grid-column:1/-1}.f.n{grid-column:span 2}form{grid-template-columns:repeat(6,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 13l4-5"/><path d="M3.5 18a9 9 0 1 1 17 0"/></svg></div>
+    <h1>RC Prüfstand<small>Rolle 60 mm · 600 PPR</small></h1>
+    <div class="badge" id="badge" data-s="bereit" role="status" aria-live="polite"><span class="dot"></span><span id="stxt">Bereit</span></div>
+  </header>
+  <p class="demo" id="demo">Demo-Modus: keine Verbindung zum ESP32, Werte sind simuliert.</p>
+
+  <div class="grid">
+    <section class="card span" aria-labelledby="h-live">
+      <h2 id="h-live">Cockpit</h2>
+      <div class="cockpit">
+        <div class="cluster">
+          <div class="dial">
+            <svg viewBox="0 0 240 240" id="dS" aria-hidden="true"></svg>
+            <div class="read"><div class="num" id="kmh">0.0</div><div class="u">km/h</div><div class="mx">max <span id="maxkmh">0.0</span></div></div>
+          </div>
+          <div class="lcd">
+            <div class="lk">Weg seit Start</div>
+            <div class="odo" id="odo" role="img" aria-label="Weg 0 m"></div>
+            <div class="row"><span>Speed</span><b><span id="mph">0.0</span><small>mph</small></b></div>
+            <div class="row"><span>max</span><b><span id="maxmph">0.0</span><small>mph</small></b></div>
+            <div class="row"><span>Motor</span><b><span id="mrpm">–</span><small>U/min</small></b></div>
+            <div class="row"><span>Rad</span><b><span id="wrpm">–</span><small>U/min</small></b></div>
+            <div class="row kv"><span>KV eff.</span><b><span id="kv">–</span><small>U/V</small></b></div>
+          </div>
+          <div class="dial">
+            <svg viewBox="0 0 240 240" id="dR" aria-hidden="true"></svg>
+            <div class="read"><div class="num" id="rpm">0</div><div class="u">U/min Rolle</div><div class="mx">max <span id="maxrpm">0</span></div></div>
+          </div>
+        </div>
+        <div class="splits" id="splits"></div>
+      </div>
+    </section>
+
+    <section class="card span" aria-labelledby="h-setup">
+      <h2 id="h-setup">Testlauf</h2>
+      <form id="form" autocomplete="off">
+        <div class="f"><label for="auto">Auto</label><input id="auto" maxlength="32" placeholder="z. B. Buggy 1"></div>
+        <div class="f"><label for="fahrer">Fahrer</label><input id="fahrer" maxlength="32" placeholder="Name"></div>
+        <div class="f n"><label for="ue">Übersetzung</label><input id="ue" class="num" inputmode="decimal" placeholder="5,0"></div>
+        <div class="f n"><label for="rad">Rad-Ø mm</label><input id="rad" class="num" inputmode="decimal" placeholder="100"></div>
+        <div class="f n"><label for="volt">Akku V</label><input id="volt" class="num" inputmode="decimal" placeholder="7,4"></div>
+        <div class="btns">
+          <button type="submit" id="start" data-s="bereit">Start</button>
+          <button type="button" id="reset" class="ghost" aria-label="Alle Messungen löschen">Reset</button>
+        </div>
+        <p class="hint" id="hint">Start drücken, dann Gas geben. Die Zeit läuft ab der ersten Bewegung, nach 10 s Stillstand wird der Lauf gespeichert.</p>
+      </form>
+    </section>
+
+    <section class="card span" aria-labelledby="h-cmp">
+      <h2 id="h-cmp">Vergleich <span class="sp"></span><span id="cnt" style="letter-spacing:.04em;text-transform:none"></span></h2>
+      <div class="legend" id="legend"></div>
+      <div id="chart"></div>
+      <div class="tw"><table id="tab"></table></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MARKEN = ['0–5','0–10','0–15','0–20','0–25','0–max'];
+const KMH = [5,10,15,20,25];
+const RPM_MAX = 6300, ROLLE = 60;
+const FARBEN = ['#4cc9f0','#ff4d8d','#ffb703','#7ae582','#b388ff','#ff7f51','#3a86ff','#e9ff70','#2ec4b6','#f15bb5'];
+let demo = false, runs = [], hidden = new Set(JSON.parse(localStorage.hidden || '[]'));
+let lastState = '';
+
+// ---------- Rechnen ----------
+const zahl = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(v) && v > 0 ? v : null; };
+function kv(rpmRolle, ue, rad, volt) {
+  ue = zahl(ue); rad = zahl(rad); volt = zahl(volt);
+  if (!ue || !rad || !volt || rpmRolle == null) return null;
+  return rpmRolle * ROLLE / rad * ue / volt;
+}
+const f = (v, d = 0) => v == null ? '–' : Number(v).toFixed(d);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- Rundinstrumente ----------
+// 270°-Skala, Öffnung unten; p = 0..1
+const A0 = 135, SW = 270;
+const pt = (r, p) => { const a = (A0 + SW * p) * Math.PI / 180; return [120 + r * Math.cos(a), 120 + r * Math.sin(a)]; };
+const bogen = (r, p0, p1) => { const [x0, y0] = pt(r, p0), [x1, y1] = pt(r, p1); return `M${x0} ${y0}A${r} ${r} 0 ${(p1 - p0) * SW > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+const DIALS = {
+  dS: { max: 80, major: 10, minor: 5, lab: v => v, inner: { step: 10, f: 1.609344, name: 'mph' } },
+  dR: { max: 7000, major: 1000, minor: 250, lab: v => v / 1000, red: RPM_MAX, title: '×1000' }
+};
+function baueDial(id) {
+  const c = DIALS[id];
+  let s = `<defs>
+    <radialGradient id="${id}f" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#1b2431"/><stop offset="1" stop-color="#06080c"/></radialGradient>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5466"/><stop offset=".5" stop-color="#11161d"/><stop offset="1" stop-color="#2c3442"/></linearGradient>
+    <linearGradient id="${id}a" x1="0" x2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff2e4d"/></linearGradient>
+    <filter id="${id}g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <circle cx="120" cy="120" r="118" fill="url(#${id}b)"/><circle cx="120" cy="120" r="111" fill="url(#${id}f)"/>
+    <path d="${bogen(102, 0, 1)}" fill="none" stroke="#1a222d" stroke-width="5"/>`;
+  if (c.red) s += `<path d="${bogen(102, c.red / c.max, 1)}" fill="none" stroke="#ff2e4d" stroke-width="5" opacity=".85"/>`;
+  s += `<path class="act" id="${id}A" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100" d="${bogen(102, 0, 1)}" fill="none" stroke="url(#${id}a)" stroke-width="5" filter="url(#${id}g)"/>`;
+  for (let v = 0; v <= c.max; v += c.minor) {
+    const p = v / c.max, maj = v % c.major === 0, rot = c.red && v >= c.red;
+    const [x0, y0] = pt(96, p), [x1, y1] = pt(maj ? 82 : 89, p);
+    s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${rot ? '#ff4d5e' : maj ? '#e3e9f1' : '#5d6878'}" stroke-width="${maj ? 2.6 : 1.3}" stroke-linecap="round"/>`;
+    if (maj) { const [x, y] = pt(69, p); s += `<text x="${x}" y="${y + 5}" fill="${rot ? '#ff6b78' : '#e8edf4'}" font-size="15" font-weight="700" text-anchor="middle" font-family="var(--mono)">${c.lab(v)}</text>`; }
+  }
+  if (c.inner) { // zweite Skala innen, z. B. mph
+    const n = c.inner;
+    for (let m = n.step; m * n.f <= c.max; m += n.step) {
+      const p = m * n.f / c.max, [x0, y0] = pt(57, p), [x1, y1] = pt(52, p), [x, y] = pt(42, p);
+      s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#ff8a3d" stroke-width="1.4"/><text x="${x}" y="${y + 3}" fill="#ff8a3d" font-size="8.5" text-anchor="middle" font-family="var(--mono)">${m}</text>`;
+    }
+    s += `<text x="120" y="96" fill="#ff8a3d" font-size="8" text-anchor="middle" letter-spacing="1.5" font-family="var(--mono)">${n.name.toUpperCase()}</text>`;
+  }
+  if (c.title) s += `<text x="120" y="96" fill="#8a96a8" font-size="8.5" text-anchor="middle" letter-spacing="1.5" font-family="var(--mono)">${c.title}</text>`;
+  s += `<g class="maxm" id="${id}M" opacity="0"><path d="M108 120 l9 -5 v10z" fill="#ff8a3d"/></g>
+    <g class="needle" id="${id}N" style="transform:rotate(${A0}deg)" filter="url(#${id}g)"><path d="M100 118.6 L120 117 L212 119.4 L212 120.6 L120 123 L100 121.4Z" fill="#ff3b2f"/></g>
+    <circle cx="120" cy="120" r="11" fill="#151b24" stroke="#2f3a4a" stroke-width="1.5"/><circle cx="120" cy="120" r="3.5" fill="#ff3b2f"/>`;
+  $(id).innerHTML = s;
+}
+function stelle(id, v, max) {
+  const c = DIALS[id], p = Math.min(Math.max(v / c.max, 0), 1), m = Math.min(max / c.max, 1);
+  $(id + 'N').style.transform = `rotate(${A0 + SW * p}deg)`;
+  $(id + 'A').style.strokeDashoffset = 100 * (1 - p);
+  const mk = $(id + 'M'); mk.style.transform = `rotate(${A0 + SW * m}deg)`; mk.setAttribute('opacity', max > 0 ? 1 : 0);
+}
+Object.keys(DIALS).forEach(baueDial);
+
+// Kilometerzähler-Optik: 5 Stellen + Zehntel, Meter
+function odo(m) {
+  const s = Math.min(Math.max(m || 0, 0), 99999.9).toFixed(1).padStart(7, '0');
+  $('odo').innerHTML = s.slice(0, 5).split('').map(c => `<span>${c}</span>`).join('') + `<i>.</i><span class="d">${s[6]}</span><em>m</em>`;
+  $('odo').setAttribute('aria-label', `Weg ${s.replace(/^0+(?=\d)/, '')} m`);
+}
+odo(0);
+
+// ---------- Live ----------
+const STATE_TXT = { bereit: 'Bereit', scharf: 'Scharf', laeuft: 'Läuft' };
+const BTN_TXT = { bereit: 'Start', scharf: 'Warte auf Bewegung …', laeuft: 'Messung läuft' };
+$('splits').innerHTML = MARKEN.map((m, i) => `<div class="split" id="sp${i}"><div class="k">${m} km/h</div><div class="v">–</div></div>`).join('');
+
+function zeigeLive(d) {
+  const v = k => $(k).value;
+  $('rpm').textContent = f(d.rpm);
+  $('maxrpm').textContent = f(d.maxRpm);
+  $('kmh').textContent = f(d.kmh, 1); $('maxkmh').textContent = f(d.maxKmh, 1);
+  $('mph').textContent = f(d.mph, 1); $('maxmph').textContent = f(d.maxKmh / 1.609344, 1);
+  const rad = zahl(v('rad')), ue = zahl(v('ue'));
+  $('wrpm').textContent = rad ? f(d.rpm * ROLLE / rad) : '–';
+  $('mrpm').textContent = rad && ue ? f(d.rpm * ROLLE / rad * ue) : '–';
+  $('kv').textContent = f(kv(d.rpm, v('ue'), v('rad'), v('volt')));
+  stelle('dS', d.kmh, d.maxKmh); stelle('dR', d.rpm, d.maxRpm); odo(d.weg);
+  (d.marken || []).forEach((t, i) => {
+    const el = $('sp' + i); el.classList.toggle('on', t != null);
+    el.querySelector('.v').textContent = t == null ? '–' : t.toFixed(3) + ' s';
+  });
+  if (d.state !== lastState) {
+    $('badge').dataset.s = $('start').dataset.s = d.state;
+    $('stxt').textContent = STATE_TXT[d.state] || d.state;
+    $('start').textContent = BTN_TXT[d.state] || 'Start';
+    if (lastState === 'laeuft' && d.state === 'bereit') ladeRuns();
+    lastState = d.state;
+  }
+}
+
+async function poll() {
+  try {
+    if (demo) throw 0;
+    const r = await fetch('/live', { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    zeigeLive(await r.json());
+  } catch (e) {
+    // Demo nur am PC (localhost/Datei); am ESP32 weiter versuchen und Verbindungsverlust anzeigen
+    if (DEMO_ERLAUBT) { if (!demo) starteDemo(); zeigeLive(D.live()); }
+    else { $('demo').textContent = 'Keine Verbindung zum Prüfstand – versuche erneut …'; $('demo').classList.add('on'); setTimeout(poll, 1000); return; }
+  }
+  if (!demo) $('demo').classList.remove('on');
+  setTimeout(poll, 200);
+}
+
+// ---------- Läufe ----------
+async function ladeRuns() {
+  let txt = '';
+  if (demo) txt = D.runs.join('\n');
+  else try { const r = await fetch('/runs', { cache: 'no-store' }); if (!r.ok || demo) return; txt = await r.text(); } catch (e) { return; }
+  runs = txt.split('\n').map(l => { try { return l.trim() ? JSON.parse(l) : null; } catch (e) { return null; } }).filter(Boolean);
+  zeichne();
+}
+const farbe = r => FARBEN[(r.nr - 1) % FARBEN.length];
+const zeit = (r, i) => i < 5 ? r.marken?.[i] ?? null : r.max ?? null;
+
+function zeichne() {
+  $('cnt').textContent = runs.length ? runs.length + (runs.length === 1 ? ' Lauf' : ' Läufe') : '';
+  $('legend').innerHTML = runs.map(r => `<label class="chip ${hidden.has(r.nr) ? 'off' : ''}"><input type="checkbox" data-nr="${r.nr}" ${hidden.has(r.nr) ? '' : 'checked'}><span class="sw" style="background:${farbe(r)}"></span><b>#${r.nr}</b> ${esc(r.auto) || '–'} / ${esc(r.fahrer) || '–'}</label>`).join('');
+  const vis = runs.filter(r => !hidden.has(r.nr));
+  if (!runs.length) { $('chart').innerHTML = '<div class="empty">Noch keine Läufe. Start drücken und losfahren.</div>'; $('tab').innerHTML = ''; return; }
+
+  // Diagramm: horizontale gruppierte Balken, eine Gruppe pro Zeitmarke
+  const W = 640, L = 66, R = 54, BH = 12, GAP = 3, GG = 16, n = Math.max(vis.length, 1);
+  const gh = n * (BH + GAP) - GAP, H = 24 + MARKEN.length * (gh + GG);
+  const maxT = Math.max(0.1, ...vis.flatMap(r => MARKEN.map((_, i) => zeit(r, i) || 0)));
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 5].find(s => maxT / s <= 6) || 10;
+  const top = Math.ceil(maxT / step) * step, sx = t => L + (W - L - R) * t / top;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Beschleunigungszeiten je Lauf">`;
+  for (let t = 0; t <= top + 1e-9; t += step) s += `<line x1="${sx(t)}" x2="${sx(t)}" y1="0" y2="${H - 18}" stroke="#1f2733"/><text x="${sx(t)}" y="${H - 4}" fill="#5b677a" font-size="10" text-anchor="middle">${+t.toFixed(2)} s</text>`;
+  const best = MARKEN.map((_, i) => i === 5 ? -1 : Math.min(...vis.map(r => zeit(r, i) ?? Infinity)));
+  MARKEN.forEach((m, i) => {
+    const y0 = 4 + i * (gh + GG);
+    s += `<text x="0" y="${y0 + gh / 2 + 4}" fill="#aab4c3" font-size="12" font-weight="700">${m}</text>`;
+    vis.forEach((r, j) => {
+      const t = zeit(r, i), y = y0 + j * (BH + GAP);
+      if (t == null) { s += `<text x="${L + 4}" y="${y + BH - 2}" fill="#4a5466" font-size="10">nicht erreicht</text>`; return; }
+      s += `<rect x="${L}" y="${y}" width="${Math.max(2, sx(t) - L)}" height="${BH}" rx="3" fill="${farbe(r)}"><title>#${r.nr} ${esc(r.auto)} – ${m}: ${t.toFixed(3)} s</title></rect>`;
+      s += `<text x="${sx(t) + 5}" y="${y + BH - 2}" fill="${t === best[i] ? '#2fd67b' : '#c7cfdb'}" font-size="10" font-weight="${t === best[i] ? 700 : 400}">${t.toFixed(3)}</text>`;
+    });
+  });
+  $('chart').innerHTML = vis.length ? s + '</svg>' : '<div class="empty">Alle Läufe ausgeblendet.</div>';
+
+  // Tabelle
+  const head = `<tr><th>#</th><th>Auto / Fahrer</th>${MARKEN.map(m => `<th>${m}</th>`).join('')}<th>max km/h</th><th>KV eff.</th></tr>`;
+  const bestAll = MARKEN.map((_, i) => i === 5 ? -1 : Math.min(...runs.map(r => zeit(r, i) ?? Infinity)));
+  const body = runs.slice().reverse().map(r => `<tr><td style="color:${farbe(r)}">#${r.nr}</td><td style="font-family:var(--sans)">${esc(r.auto) || '–'} / ${esc(r.fahrer) || '–'}</td>${MARKEN.map((_, i) => { const t = zeit(r, i); return `<td class="${t != null && t === bestAll[i] ? 'best' : ''}">${t == null ? '–' : t.toFixed(3)}</td>`; }).join('')}<td>${f(r.maxKmh, 1)}</td><td>${f(kv(r.maxRpm, r.ue, r.rad, r.volt))}</td></tr>`).join('');
+  $('tab').innerHTML = head + body;
+}
+
+$('legend').addEventListener('change', e => {
+  const nr = +e.target.dataset.nr; e.target.checked ? hidden.delete(nr) : hidden.add(nr);
+  localStorage.hidden = JSON.stringify([...hidden]); zeichne();
+});
+
+// ---------- Formular ----------
+const FELDER = ['auto', 'fahrer', 'ue', 'rad', 'volt'];
+FELDER.forEach(k => { $(k).value = localStorage['f_' + k] || ''; $(k).addEventListener('input', () => localStorage['f_' + k] = $(k).value); });
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = new URLSearchParams(); FELDER.forEach(k => body.set(k, $(k).value.trim()));
+  if (demo) return D.start(body);
+  try { await fetch('/start', { method: 'POST', body }); } catch (e) { }
+});
+$('reset').addEventListener('click', async () => {
+  if (!confirm('Alle gespeicherten Läufe löschen? Das lässt sich nicht rückgängig machen.')) return;
+  if (demo) D.reset(); else try { await fetch('/reset', { method: 'POST' }); } catch (e) { }
+  hidden.clear(); localStorage.hidden = '[]'; ladeRuns();
+});
+
+// ---------- Demo (ohne ESP32) ----------
+const K = Math.PI * ROLLE / 1000 * 60 / 1000; // km/h pro U/min
+const D = {
+  st: 'bereit', t0: 0, armT: 0, weg: 0, lt: 0, vmax: 0, tau: 0, maxK: 0, mk: [null, null, null, null, null], tmax: null, stopT: 0, meta: null, nr: 0,
+  runs: [
+    '{"nr":1,"auto":"Buggy","fahrer":"Olaf","ue":5.0,"rad":100,"volt":7.4,"marken":[0.212,0.451,0.738,1.102,1.689],"max":3.410,"maxKmh":31.4,"maxRpm":2776}',
+    '{"nr":2,"auto":"Buggy","fahrer":"Max","ue":5.0,"rad":100,"volt":7.4,"marken":[0.198,0.430,0.701,1.044,1.590],"max":3.120,"maxKmh":32.0,"maxRpm":2829}',
+    '{"nr":3,"auto":"Truggy 4S","fahrer":"Olaf","ue":4.2,"rad":110,"volt":14.8,"marken":[0.165,0.342,0.540,0.771,1.040],"max":2.660,"maxKmh":44.7,"maxRpm":3952}',
+    '{"nr":4,"auto":"Crawler","fahrer":"Lena","ue":30,"rad":120,"volt":7.4,"marken":[0.402,null,null,null,null],"max":0.910,"maxKmh":8.1,"maxRpm":716}',
+    'kaputte zeile {'
+  ],
+  start(body) { this.meta = Object.fromEntries(body); this.st = 'scharf'; this.armT = performance.now(); this.maxK = 0; this.weg = 0; this.mk = [null, null, null, null, null]; this.tmax = null; },
+  reset() { this.runs = []; this.nr = 0; this.st = 'bereit'; this.maxK = 0; this.weg = 0; },
+  live() {
+    const now = performance.now(); let kmh = 0;
+    if (this.st === 'scharf' && now - this.armT > 1500) { this.st = 'laeuft'; this.t0 = now; this.vmax = 28 + Math.random() * 18; this.tau = 0.6 + Math.random() * 0.5; }
+    if (this.st === 'laeuft') {
+      const t = (now - this.t0) / 1000;
+      kmh = t < 4 ? this.vmax * (1 - Math.exp(-t / this.tau)) : Math.max(0, this.vmax * (1 - Math.exp(-4 / this.tau)) - (t - 4) * 25);
+      KMH.forEach((m, i) => { if (this.mk[i] == null && kmh >= m) this.mk[i] = t; });
+      if (kmh > this.maxK) { this.maxK = kmh; this.tmax = t; }
+      if (t > 4 && kmh === 0) { if (!this.stopT) this.stopT = now; if (now - this.stopT > 2500) this.save(); } else this.stopT = 0;
+    }
+    if (this.st === 'bereit' && !this.maxK) kmh = 0;
+    if (this.st !== 'bereit') this.weg += kmh / 3.6 * (now - (this.lt || now)) / 1000;
+    this.lt = now;
+    return { state: this.st, rpm: kmh / K, kmh, mph: kmh / 1.609344, maxKmh: this.maxK, maxRpm: this.maxK / K, weg: this.weg, marken: [...this.mk.map(v => v == null ? null : +v.toFixed(3)), this.st === 'laeuft' || this.tmax == null ? null : +this.tmax.toFixed(3)] };
+  },
+  save() {
+    const last = this.runs.map(l => { try { return JSON.parse(l).nr; } catch (e) { return 0; } });
+    const nr = Math.max(0, ...last) + 1, m = this.meta;
+    this.runs.push(JSON.stringify({ nr, auto: m.auto, fahrer: m.fahrer, ue: zahl(m.ue) || 0, rad: zahl(m.rad) || 0, volt: zahl(m.volt) || 0, marken: this.mk.map(v => v == null ? null : +v.toFixed(3)), max: +this.tmax.toFixed(3), maxKmh: +this.maxK.toFixed(1), maxRpm: Math.round(this.maxK / K) }));
+    this.st = 'bereit'; this.stopT = 0;
+  }
+};
+const DEMO_ERLAUBT = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname) || location.search.includes('demo');
+function starteDemo() { demo = true; $('demo').textContent = 'Demo-Modus: keine Verbindung zum ESP32, Werte sind simuliert.'; $('demo').classList.add('on'); ladeRuns(); }
+
+ladeRuns(); poll();
+</script>
+</body>
+</html>
